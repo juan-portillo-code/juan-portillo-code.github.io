@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minesweeper</title>
+  <style>
+    /* Center the game in the middle of the page */
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #008080; /* classic Windows desktop teal */
+    }
+
+    /* The gray game window, with a raised 3D edge */
+    .game {
+      padding: 12px;
+      background: #c0c0c0;
+      border: 3px solid;
+      border-color: #ffffff #808080 #808080 #ffffff;
+    }
+
+    /* The row above the grid: mine counter on the left, New Game button in the middle.
+       The three columns keep the button centered. */
+    .header {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    /* The mine counter and the timer: red numbers on a black, sunken display like the classic game.
+       min-width: 3ch leaves room for three digits. */
+    .mine-counter,
+    .timer {
+      min-width: 3ch;
+      padding: 2px 6px;
+      background: #000000;
+      color: #ff0000;
+      text-align: center;
+      font: bold 20px "Courier New", monospace;
+      border: 2px solid;
+      border-color: #808080 #ffffff #ffffff #808080;
+    }
+
+    .mine-counter {
+      justify-self: start;   /* top-left corner */
+    }
+
+    .timer {
+      justify-self: end;     /* top-right corner */
+    }
+
+    /* The New Game button: the same raised gray look as the squares */
+    .new-game {
+      margin: 0;
+      padding: 4px 12px;
+      border: none;
+      background: #c0c0c0;
+      box-shadow:
+        inset 2px 2px 0 #ffffff,
+        inset -2px -2px 0 #808080;
+      font: bold 14px "Courier New", monospace;
+      cursor: pointer;
+    }
+
+    .new-game:active {
+      box-shadow: inset 1px 1px 0 #808080;
+    }
+
+    /* The message shown when the game is won or lost */
+    .status {
+      min-height: 24px;
+      margin-bottom: 8px;
+      text-align: center;
+      font: bold 16px "Courier New", monospace;
+    }
+
+    /* The grid, with a sunken 3D edge.
+       --size is set by JavaScript and controls the number of columns. */
+    .board {
+      display: grid;
+      grid-template-columns: repeat(var(--size), 32px);
+      border: 3px solid;
+      border-color: #808080 #ffffff #ffffff #808080;
+    }
+
+    /* Each square: gray with a raised bevel (white top-left, dark gray bottom-right) */
+    .cell {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      margin: 0;
+      border: none;
+      background: #c0c0c0;
+      box-shadow:
+        inset 3px 3px 0 #ffffff,
+        inset -3px -3px 0 #808080;
+      cursor: pointer;
+    }
+
+    /* Pressed look while the mouse button is held down */
+    .cell:active {
+      box-shadow: inset 1px 1px 0 #808080;
+    }
+
+    /* A clicked square: flat gray with a thin border, like a revealed square in the classic game */
+    .cell:disabled {
+      cursor: default;
+      box-shadow: none;
+      border: 1px solid #808080;
+      font: bold 18px "Courier New", monospace;
+      color: #000000;
+    }
+
+    /* Classic number colors (n1 = one adjacent mine, n2 = two, and so on) */
+    .cell.n1 { color: #0000ff; }
+    .cell.n2 { color: #008000; }
+    .cell.n3 { color: #ff0000; }
+    .cell.n4 { color: #000080; }
+    .cell.n5 { color: #800000; }
+    .cell.n6 { color: #008080; }
+    .cell.n7 { color: #000000; }
+    .cell.n8 { color: #808080; }
+
+    /* Make the numbers larger. Mines, flags and X marks keep the smaller 18px size. */
+    .cell.n1, .cell.n2, .cell.n3, .cell.n4,
+    .cell.n5, .cell.n6, .cell.n7, .cell.n8 {
+      font-size: 30px;
+      line-height: 1;
+    }
+
+    /* The mine that was clicked to lose the game */
+    .cell.exploded { background: #ff0000; }
+
+    /* A flag that was placed on a square with no mine, shown when the game is lost */
+    .cell.wrong-flag { color: #ff0000; }
+  </style>
+</head>
+<body>
+  <div class="game">
+    <div class="header">
+      <!-- Mines left to find: the total number of mines minus the flags placed -->
+      <div class="mine-counter" id="mine-counter"></div>
+
+      <!-- Starts a fresh game -->
+      <button class="new-game" id="new-game">New Game</button>
+
+      <!-- Seconds since the first click -->
+      <div class="timer" id="timer">0</div>
+    </div>
+
+    <!-- Shows "You won!" or "You lost!" when the game ends -->
+    <div class="status" id="status"></div>
+
+    <!-- JavaScript fills this in with the buttons -->
+    <div class="board" id="board"></div>
+  </div>
+
+  <script>
+    // Beginner mode: an 8x8 grid with 10 mines.
+    const DEFAULT_SIZE = 8;
+    const DEFAULT_MINES = 10;
+
+    const board = document.getElementById("board");
+    const statusText = document.getElementById("status");
+    const mineCounter = document.getElementById("mine-counter");
+    const timerDisplay = document.getElementById("timer");
+
+    // The board state: a 2D array where boardState[row][col] is
+    // true if that square holds a mine and false if it does not.
+    let boardState = [];
+
+    // The number of mines touching each square (up to 8 neighbors).
+    // adjacentCounts[row][col] is filled in once the mines are placed.
+    let adjacentCounts = [];
+
+    // Mines are only placed after the first click, so we track whether that has happened.
+    let minesPlaced = false;
+
+    // True once the game has been won or lost. After that, clicks do nothing.
+    let gameOver = false;
+
+    // How many safe (non-mine) squares have been revealed so far.
+    // When this reaches the total number of safe squares, the game is won.
+    let safeCellsRevealed = 0;
+
+    // How many flags are currently on the board
+    let flagsPlaced = 0;
+
+    // The timer: how many seconds have passed, and the id of the running timer
+    // (the id is needed to stop it later)
+    let seconds = 0;
+    let timerId = null;
+
+    // Build the grid of buttons and an empty board state of the same size
+    function createGrid(size) {
+      board.innerHTML = "";                       // clear any old buttons
+      board.style.setProperty("--size", size);    // tell the CSS how many columns
+      boardState = [];
+      adjacentCounts = [];
+      minesPlaced = false;
+      gameOver = false;
+      safeCellsRevealed = 0;
+      flagsPlaced = 0;
+      statusText.textContent = "";
+      updateMineCounter();
+      stopTimer();                                // stop any timer left over from the last game
+      seconds = 0;
+      updateTimer();
+
+      for (let row = 0; row < size; row++) {
+        const stateRow = [];
+        for (let col = 0; col < size; col++) {
+          stateRow.push(false);                   // no mine yet
+
+          const cell = document.createElement("button");
+          cell.className = "cell";
+          cell.dataset.row = row;                 // remember where this cell is
+          cell.dataset.col = col;
+          board.appendChild(cell);
+        }
+        boardState.push(stateRow);
+      }
+    }
+
+    // Randomly place mines in the board state.
+    // The square that was clicked first (safeRow, safeCol) never gets a mine.
+    function placeMines(size, mineCount, safeRow, safeCol) {
+      // Make sure we never ask for more mines than there is room for
+      const maxMines = size * size - 1;
+      mineCount = Math.min(mineCount, maxMines);
+
+      let placed = 0;
+      while (placed < mineCount) {
+        const row = Math.floor(Math.random() * size);
+        const col = Math.floor(Math.random() * size);
+
+        if (row === safeRow && col === safeCol) continue;  // keep the first click safe
+        if (boardState[row][col]) continue;                // already a mine, pick again
+
+        boardState[row][col] = true;
+        placed++;
+      }
+    }
+
+    // Count how many of a square's 8 neighbors contain a mine
+    function countAdjacentMines(size, row, col) {
+      let count = 0;
+
+      // Look one row up/down and one column left/right of the square
+      for (let rowOffset = -1; rowOffset <= 1; rowOffset++) {
+        for (let colOffset = -1; colOffset <= 1; colOffset++) {
+          if (rowOffset === 0 && colOffset === 0) continue;   // skip the square itself
+
+          const neighborRow = row + rowOffset;
+          const neighborCol = col + colOffset;
+
+          // Skip neighbors that would be off the edge of the board
+          if (neighborRow < 0 || neighborRow >= size) continue;
+          if (neighborCol < 0 || neighborCol >= size) continue;
+
+          if (boardState[neighborRow][neighborCol]) count++;
+        }
+      }
+
+      return count;
+    }
+
+    // Fill in adjacentCounts for every square on the board
+    function calculateAdjacentCounts(size) {
+      adjacentCounts = [];
+
+      for (let row = 0; row < size; row++) {
+        const countRow = [];
+        for (let col = 0; col < size; col++) {
+          countRow.push(countAdjacentMines(size, row, col));
+        }
+        adjacentCounts.push(countRow);
+      }
+    }
+
+    // Show what is under a square, then disable its button
+    function revealCell(cell, row, col) {
+      if (boardState[row][col]) {
+        cell.textContent = "💣";                    // a mine
+      } else if (adjacentCounts[row][col] > 0) {
+        const count = adjacentCounts[row][col];
+        cell.textContent = count;                  // the number of adjacent mines
+        cell.classList.add("n" + count);           // used for the number's color
+      }
+      // If there is no mine and the count is 0, the square stays blank
+
+      // Count the safe squares we reveal, so we can tell when the player has won
+      if (!boardState[row][col]) {
+        safeCellsRevealed++;
+      }
+
+      cell.disabled = true;                        // a revealed square can't be clicked again
+    }
+
+    // Show the number of seconds on the timer
+    function updateTimer() {
+      timerDisplay.textContent = seconds;
+    }
+
+    // Start counting seconds. Once a second, add 1 and update the display.
+    // The count stops at 999 so it always fits in three digits.
+    function startTimer() {
+      timerId = setInterval(function () {
+        if (seconds < 999) {
+          seconds++;
+          updateTimer();
+        }
+      }, 1000);
+    }
+
+    // Stop counting seconds
+    function stopTimer() {
+      clearInterval(timerId);
+      timerId = null;
+    }
+
+    // Show the total number of mines minus the number of flags placed
+    function updateMineCounter() {
+      mineCounter.textContent = DEFAULT_MINES - flagsPlaced;
+    }
+
+    // When the game is lost, show every mine on the board.
+    // Flagged squares are left alone: those flags were placed by the player.
+    function revealAllMines(size) {
+      for (let row = 0; row < size; row++) {
+        for (let col = 0; col < size; col++) {
+          const cell = board.children[row * size + col];
+
+          if (!boardState[row][col]) continue;               // not a mine
+          if (cell.disabled) continue;                       // already revealed
+          if (cell.classList.contains("flagged")) continue;  // keep the player's flag
+
+          revealCell(cell, row, col);
+        }
+      }
+    }
+
+    // When the game is lost, replace every flag that was NOT on a mine with a red X
+    function markWrongFlags(size) {
+      for (let row = 0; row < size; row++) {
+        for (let col = 0; col < size; col++) {
+          const cell = board.children[row * size + col];
+
+          if (!cell.classList.contains("flagged")) continue;  // not flagged
+          if (boardState[row][col]) continue;                 // flagged correctly, keep the flag
+
+          cell.classList.remove("flagged");
+          cell.classList.add("wrong-flag");                   // used for the red color
+          cell.textContent = "X";
+          cell.disabled = true;
+        }
+      }
+    }
+
+    // When the game is won, put a flag on every mine that does not have one yet
+    function flagAllMines(size) {
+      for (let row = 0; row < size; row++) {
+        for (let col = 0; col < size; col++) {
+          const cell = board.children[row * size + col];
+
+          if (!boardState[row][col]) continue;                // not a mine
+          if (cell.classList.contains("flagged")) continue;   // already has a flag
+
+          cell.classList.add("flagged");
+          cell.textContent = "🚩";
+          flagsPlaced++;
+        }
+      }
+
+      updateMineCounter();                                    // the counter now shows 0
+    }
+
+    // Flood fill: reveal all the squares around a square that has 0 adjacent mines.
+    // If one of those neighbors also has 0 adjacent mines, repeat from that square.
+    function floodFill(size, row, col) {
+      for (let rowOffset = -1; rowOffset <= 1; rowOffset++) {
+        for (let colOffset = -1; colOffset <= 1; colOffset++) {
+          if (rowOffset === 0 && colOffset === 0) continue;   // skip the square itself
+
+          const neighborRow = row + rowOffset;
+          const neighborCol = col + colOffset;
+
+          // Skip neighbors that would be off the edge of the board
+          if (neighborRow < 0 || neighborRow >= size) continue;
+          if (neighborCol < 0 || neighborCol >= size) continue;
+
+          // Find this neighbor's button (the buttons are stored row by row)
+          const neighborCell = board.children[neighborRow * size + neighborCol];
+
+          // Skip squares that are already revealed, otherwise we would loop forever
+          if (neighborCell.disabled) continue;
+
+          // Skip flagged squares: the player has marked them, so leave them alone
+          if (neighborCell.classList.contains("flagged")) continue;
+
+          // A square next to a 0 can never be a mine, so it is safe to reveal
+          revealCell(neighborCell, neighborRow, neighborCol);
+
+          // If this neighbor is also a 0, keep spreading outward from it
+          if (adjacentCounts[neighborRow][neighborCol] === 0) {
+            floodFill(size, neighborRow, neighborCol);
+          }
+        }
+      }
+    }
+
+    // Listen for clicks anywhere on the board
+    board.addEventListener("click", function (event) {
+      const cell = event.target;
+      if (gameOver) return;                                // the game has ended, so clicks do nothing
+
+      if (cell.classList.contains("flagged")) return;      // a flagged square can't be revealed
+
+      if (!cell.classList.contains("cell")) return;        // ignore clicks between squares
+
+      const row = Number(cell.dataset.row);
+      const col = Number(cell.dataset.col);
+
+      // On the very first click, place the mines
+      if (!minesPlaced) {
+        placeMines(DEFAULT_SIZE, DEFAULT_MINES, row, col);
+        minesPlaced = true;
+        startTimer();                                      // the timer starts on the first left click
+        calculateAdjacentCounts(DEFAULT_SIZE);
+
+        // For testing: see the mines and the counts in the console
+        console.table(boardState);
+        console.table(adjacentCounts);
+      }
+
+      revealCell(cell, row, col);
+
+      // If the square has no mine and no adjacent mines, reveal its neighbors too
+      if (!boardState[row][col] && adjacentCounts[row][col] === 0) {
+        floodFill(DEFAULT_SIZE, row, col);
+      }
+
+      // Check for a loss or a win
+      if (boardState[row][col]) {
+        gameOver = true;                                   // a mine was clicked
+        statusText.textContent = "You lost!";
+        cell.classList.add("exploded");                    // the mine that was clicked turns red
+        markWrongFlags(DEFAULT_SIZE);                      // mark flags that were not on mines
+        revealAllMines(DEFAULT_SIZE);                      // show all the other mines
+      } else if (safeCellsRevealed === DEFAULT_SIZE * DEFAULT_SIZE - DEFAULT_MINES) {
+        gameOver = true;                                   // every safe square is revealed
+        statusText.textContent = "You won!";
+        flagAllMines(DEFAULT_SIZE);                        // flag the mines that are not flagged yet
+      }
+
+      // Stop the timer once the game has ended
+      if (gameOver) {
+        stopTimer();
+      }
+    });
+
+    // Right-click a square to place a flag. Right-click a flagged square to remove it.
+    board.addEventListener("contextmenu", function (event) {
+      event.preventDefault();                              // stop the browser's right-click menu
+
+      const cell = event.target;
+      if (gameOver) return;                                // no flags after the game has ended
+      if (!cell.classList.contains("cell")) return;        // ignore clicks between squares
+      if (cell.disabled) return;                           // revealed squares can't be flagged
+
+      if (cell.classList.contains("flagged")) {
+        cell.classList.remove("flagged");                  // take the flag away
+        cell.textContent = "";
+        flagsPlaced--;
+      } else {
+        cell.classList.add("flagged");                     // place a flag
+        cell.textContent = "🚩";
+        flagsPlaced++;
+      }
+
+      updateMineCounter();
+    });
+
+    // The New Game button rebuilds the grid, which also resets the game state
+    document.getElementById("new-game").addEventListener("click", function () {
+      createGrid(DEFAULT_SIZE);
+    });
+
+    createGrid(DEFAULT_SIZE);
+  </script>
+</body>
+</html>
