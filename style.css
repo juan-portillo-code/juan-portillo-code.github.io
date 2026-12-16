@@ -161,8 +161,7 @@ body {
 
 /* The message shown when the game is won or lost */
 .status {
-  /* min-height: 36px;   room for two lines, so the board does not jump when a message appears */
-  min-height: 18px;
+  min-height: 36px;   /* room for two lines, so the board does not jump when a message appears */
   margin-bottom: 8px;
   text-align: center;
   font: bold 14px/18px "Courier New", monospace;
@@ -310,6 +309,14 @@ dialog::backdrop {
   border-color: #ffffff #808080 #808080 #ffffff;
   font: 14px Arial, sans-serif;
   color: #000000;
+}
+
+/* The title bar is the handle for dragging the card.
+   touch-action: none lets a finger drag it instead of scrolling the page. */
+.hint-card .dialog-title {
+  cursor: move;
+  touch-action: none;
+  user-select: none;
 }
 
 .hint-card p {

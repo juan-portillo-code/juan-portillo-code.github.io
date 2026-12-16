@@ -409,7 +409,66 @@ const hintText = document.getElementById("hint-text");
 function showHintCard(text) {
   hintText.textContent = text;
   hintCard.hidden = false;
+  keepHintCardOnScreen();                                 // a longer message can make the card grow past the edge
 }
+
+// ----- Moving the hint card -----
+// The card starts at the bottom of the screen (see style.css). When the player drags it by its
+// title bar, we switch it to a fixed left/top position and keep it there for the next hints.
+// A new game puts it back at the bottom.
+
+const hintTitle = document.getElementById("hint-title");
+let hintDragOffset = null;                                // where on the card the pointer grabbed it, while dragging
+
+// Move the card to (left, top), but never so far that part of it leaves the screen
+function placeHintCard(left, top) {
+  const width = hintCard.offsetWidth;
+  const height = hintCard.offsetHeight;
+  const maxLeft = Math.max(0, document.documentElement.clientWidth - width);
+  const maxTop = Math.max(0, document.documentElement.clientHeight - height);
+
+  hintCard.style.transform = "none";                      // the bottom position used transform to center the card
+  hintCard.style.bottom = "auto";
+  hintCard.style.left = Math.min(Math.max(0, left), maxLeft) + "px";
+  hintCard.style.top = Math.min(Math.max(0, top), maxTop) + "px";
+}
+
+// If the card has been moved, pull it back on screen (the window may have shrunk, or the text grown)
+function keepHintCardOnScreen() {
+  if (hintCard.hidden || hintCard.style.top === "") return;   // not showing, or still in its starting place
+  const box = hintCard.getBoundingClientRect();
+  placeHintCard(box.left, box.top);
+}
+
+// Put the card back in its starting place at the bottom
+function resetHintCardPosition() {
+  hintCard.style.transform = "";
+  hintCard.style.bottom = "";
+  hintCard.style.left = "";
+  hintCard.style.top = "";
+}
+
+hintTitle.addEventListener("pointerdown", function (event) {
+  if (event.button !== 0) return;                         // left mouse button, a finger or a pen
+  const box = hintCard.getBoundingClientRect();
+  hintDragOffset = { x: event.clientX - box.left, y: event.clientY - box.top };
+  hintTitle.setPointerCapture(event.pointerId);           // keep getting moves even if the pointer leaves the title bar
+  placeHintCard(box.left, box.top);                       // switch from the bottom position to a fixed one
+  event.preventDefault();
+});
+
+hintTitle.addEventListener("pointermove", function (event) {
+  if (hintDragOffset === null) return;
+  placeHintCard(event.clientX - hintDragOffset.x, event.clientY - hintDragOffset.y);
+});
+
+function stopHintDrag() {
+  hintDragOffset = null;
+}
+hintTitle.addEventListener("pointerup", stopHintDrag);
+hintTitle.addEventListener("pointercancel", stopHintDrag);
+
+window.addEventListener("resize", keepHintCardOnScreen);
 
 // Hide the hint card and remove the highlights from the board
 function clearHint() {
@@ -818,7 +877,7 @@ document.getElementById("hint-close").addEventListener("click", clearHint);
 
 // Any click on the board removes the hint, because the player has moved on
 board.addEventListener("click", clearHint);
-board.addEventListener("contextmenu", clearHint);
 
 // So does starting a new game. The board gets all new buttons, and that is what we watch for.
 new MutationObserver(clearHint).observe(board, { childList: true });
+new MutationObserver(resetHintCardPosition).observe(board, { childList: true });
