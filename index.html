@@ -48,8 +48,11 @@
       <div class="timer" id="timer">0</div>
     </div>
 
-    <!-- Shows "You won!" or "You lost!" when the game ends -->
+    <!-- Shows "You won!" or "You lost!" when the game ends, and the AI's messages.
+         A long message is split over the two lines, so it never makes the window wider than the board
+         (see setStatus in game.js) -->
     <div class="status" id="status"></div>
+    <div class="status" id="status2"></div>
 
     <!-- JavaScript fills this in with the buttons -->
     <div class="board" id="board"></div>
@@ -57,7 +60,7 @@
 
   <!-- The help panel, opened by the ? button -->
   <dialog id="help-dialog">
-    <div class="dialog-title">Help</div>
+    <div class="dialog-title"><span>Help</span><button type="button" class="title-close" aria-label="Close" title="Close">&#10005;</button></div>
 
     <!-- The two tabs. Each button's data-panel is the id of the panel it shows (see game.js) -->
     <div class="tabs">
@@ -94,36 +97,30 @@
       <p>This one learned from 300,000 positions from simulated games. It judges each square using the 11&times;11 area around it, plus how crowded with mines the board is.</p>
     </div>
 
-    <form method="dialog" class="dialog-footer">
-      <button class="classic-button">Close</button>
-    </form>
   </dialog>
 
   <!-- The leaderboard panel, opened from the menu -->
   <dialog id="leaderboard-dialog">
-    <div class="dialog-title">Leaderboard</div>
+    <div class="dialog-title"><span>Leaderboard</span><button type="button" class="title-close" aria-label="Close" title="Close">&#10005;</button></div>
     <div class="dialog-body">
       <!-- JavaScript fills this in with the best times each time the panel is opened -->
       <div id="leaderboard-body"></div>
       <p>Custom boards, and games that had a hint or the AI, are not recorded.</p>
     </div>
-    <form method="dialog" class="dialog-footer">
-      <button class="classic-button">Close</button>
-    </form>
   </dialog>
 
   <!-- The hint card: explains the move that the Hint button highlights (see solver.js) -->
   <div class="hint-card" id="hint-card" role="status" hidden>
-    <div class="dialog-title" id="hint-title" title="Drag to move">Hint</div>
-    <p id="hint-text"></p>
-    <div class="hint-card-footer">
-      <button class="classic-button" id="hint-close">Close</button>
+    <div class="dialog-title" id="hint-title" title="Drag to move">
+      <span>Hint</span>
+      <button type="button" class="title-close" id="hint-close" aria-label="Close hint" title="Close">&#10005;</button>
     </div>
+    <p id="hint-text"></p>
   </div>
 
   <!-- The custom board panel, opened from the menu -->
   <dialog id="custom-dialog">
-    <div class="dialog-title">Custom Board</div>
+    <div class="dialog-title"><span>Custom Board</span><button type="button" class="title-close" aria-label="Close" title="Close">&#10005;</button></div>
     <form id="custom-form" novalidate>
       <div class="dialog-body">
         <p>Choose the size of the board and the number of mines.</p>
@@ -154,14 +151,14 @@
 
       <div class="dialog-footer">
         <button type="submit" class="classic-button">Enter</button>
-        <button type="button" class="classic-button" id="custom-close">Close</button>
+        <button type="button" class="classic-button" id="custom-close">Cancel</button>
       </div>
     </form>
   </dialog>
 
   <!-- The AI Settings panel, opened from the menu (see autoplay.js) -->
   <dialog id="ai-dialog">
-    <div class="dialog-title">AI Settings</div>
+    <div class="dialog-title"><span>AI Settings</span><button type="button" class="title-close" aria-label="Close" title="Close">&#10005;</button></div>
     <form id="ai-form" novalidate>
       <div class="dialog-body">
         <div class="custom-field">
@@ -193,14 +190,14 @@
 
       <div class="dialog-footer">
         <button type="submit" class="classic-button">Enter</button>
-        <button type="button" class="classic-button" id="ai-close">Close</button>
+        <button type="button" class="classic-button" id="ai-close">Cancel</button>
       </div>
     </form>
   </dialog>
 
   <!-- The results panel, shown when the AI finishes more than one game (see autoplay.js) -->
   <dialog id="results-dialog">
-    <div class="dialog-title">AI Results</div>
+    <div class="dialog-title"><span>AI Results</span><button type="button" class="title-close" aria-label="Close" title="Close">&#10005;</button></div>
     <div class="dialog-body">
       <dl class="results" id="results-list"></dl>
     </div>

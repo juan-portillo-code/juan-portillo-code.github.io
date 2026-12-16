@@ -187,7 +187,7 @@ function describeAllNumbers(grid, known) {
 
 
 // =======================================================================================
-// PART 3: WORDS FOR THE HINT
+// PART 3: WORDS AND CHIPS FOR THE HINT
 // =======================================================================================
 
 // plural(2, "mine", "mines") gives "2 mines". plural(1, "mine", "mines") gives "1 mine".
@@ -195,16 +195,19 @@ function plural(count, singular, pluralForm) {
   return count + " " + (count === 1 ? singular : pluralForm);
 }
 
-// Say where a square is, counting from 1 like a person would: "row 3, column 5"
-function position(square) {
-  return "row " + (square.row + 1) + ", column " + (square.col + 1);
+// A piece of a hint that is drawn as a colored chip, so it matches the colors on the board.
+//   "one" and "two"  the outline colors of the numbers the hint is based on (blue and orange)
+//   "mine"           red, for the mines that are already found
+//   "safe"           green, for the square to reveal
+//   "target"         red with a black outline, for the mine to flag
+//   "low", "high"    yellow and red-orange, the two ends of the guessing colors
+function chip(kind, text) {
+  return { chip: kind, text: String(text) };
 }
 
-// Say where several squares are: "row 1, column 2 and row 3, column 4"
-function listPositions(squares) {
-  const names = squares.map(position);
-  if (names.length === 1) return names[0];
-  return names.slice(0, -1).join("; ") + " and " + names[names.length - 1];
+// "red tile" or "red tiles", as a red chip
+function redTiles(count) {
+  return chip("mine", count === 1 ? "red tile" : "red tiles");
 }
 
 
@@ -213,8 +216,10 @@ function listPositions(squares) {
 // Each rule looks at all the numbers and returns a list of "moves". A move says:
 //   kind    "mine" (flag it) or "safe" (reveal it)
 //   square  the square the move is about
-//   sources the number squares the move is based on (the Hint highlights them)
-//   why     a sentence explaining why the move is certain
+//   sources the number squares the move is based on (the Hint outlines them: the first in blue,
+//           the second in orange)
+//   found   the mines already found that the move depends on (the Hint colors them red)
+//   why     a list of words and chips that explains why the move is certain (see chip above)
 // =======================================================================================
 
 // RULE 1: a number needs as many mines as it has unknown squares, so they are all mines
@@ -227,18 +232,20 @@ function ruleOne(numbers) {
       if (d.unknown.length === 0) continue;               // nothing is unknown here
       if (d.remaining !== d.unknown.length) continue;     // not certain
 
-      let why = "The " + d.number + " at " + position(d.square) + " has " +
-                plural(d.remaining, "mine", "mines") + " left to find and exactly " +
-                plural(d.unknown.length, "covered square", "covered squares") + " left, so " +
-                (d.remaining === 1 ? "that square is a mine." : "all of them are mines.");
+      const why = [
+        "The ", chip("one", d.number),
+        " has " + plural(d.remaining, "mine", "mines") + " left to find and exactly " +
+        plural(d.unknown.length, "covered tile", "covered tiles") + " left, so " +
+        (d.remaining === 1 ? "that tile is a mine." : "all of them are mines.")
+      ];
 
       if (d.foundMines.length > 0) {
-        why += " (Its other " + (d.foundMines.length === 1 ? "mine is" : d.foundMines.length + " mines are") +
-               " already found at " + listPositions(d.foundMines) + ".)";
+        why.push(" Its other " + (d.foundMines.length === 1 ? "mine is" : d.foundMines.length + " mines are") +
+                 " already found (the ", redTiles(d.foundMines.length), ").");
       }
 
       d.unknown.forEach(function (square) {
-        moves.push({ kind: "mine", square: square, sources: [d.square], why: why });
+        moves.push({ kind: "mine", square: square, sources: [d.square], found: d.foundMines, why: why });
       });
     }
   }
@@ -256,12 +263,14 @@ function ruleTwo(numbers) {
       if (d.unknown.length === 0) continue;
       if (d.remaining !== 0) continue;                    // there are still mines to find
 
-      const why = "The " + d.number + " at " + position(d.square) + " has " +
-                  (d.number === 1 ? "its mine" : "all " + d.number + " of its mines") +
-                  " found (at " + listPositions(d.foundMines) + "), so its other covered squares are safe.";
+      const why = [
+        "The ", chip("one", d.number),
+        " has " + (d.number === 1 ? "its mine" : "all " + d.number + " of its mines") + " found (the ",
+        redTiles(d.foundMines.length), "), so its other covered tiles are safe."
+      ];
 
       d.unknown.forEach(function (square) {
-        moves.push({ kind: "safe", square: square, sources: [d.square], why: why });
+        moves.push({ kind: "safe", square: square, sources: [d.square], found: d.foundMines, why: why });
       });
     }
   }
@@ -310,27 +319,36 @@ function subsetRule(numbers) {
           });
           const extraMines = outer.remaining - inner.remaining;
 
-          const intro = "The " + inner.number + " at " + position(inner.square) + " and the " +
-                        outer.number + " at " + position(outer.square) + " are next to each other. " +
-                        "Every unknown square the " + inner.number + " touches is also touched by the " +
-                        outer.number + ". ";
+          // The mines already found next to either number (the hint colors them red)
+          const found = Array.from(new Set(inner.foundMines.concat(outer.foundMines)));
+
+          // The inner number is shown in blue and the outer number in orange
+          const intro = ["The ", chip("one", inner.number), " and the ", chip("two", outer.number),
+                         " are next to each other. Every unknown tile the ", chip("one", inner.number),
+                         " touches is also touched by the ", chip("two", outer.number), ". "];
           const sources = [inner.square, outer.square];
 
           if (extraMines === 0) {
             // No mines among the extra squares: they are all safe
-            const why = intro + "Both still need the same number of mines (" + inner.remaining +
-                        "), so the squares that only the " + outer.number + " touches are safe.";
+            const why = intro.concat(
+              found.length > 0 ? ["Counting the ", chip("mine", found.length === 1 ? "mine" : "mines"), " already found, both"] : ["Both"],
+              [" still need the same number of mines (" + inner.remaining + "), so the tiles that only the ",
+               chip("two", outer.number), " touches are safe."]
+            );
             extra.forEach(function (square) {
-              moves.push({ kind: "safe", square: square, sources: sources, why: why });
+              moves.push({ kind: "safe", square: square, sources: sources, found: found, why: why });
             });
           } else if (extraMines === extra.length) {
             // Every extra square holds a mine
-            const why = intro + "The " + outer.number + " needs " + plural(extraMines, "more mine", "more mines") +
-                        " than the " + inner.number + ", and exactly " +
-                        plural(extra.length, "covered square", "covered squares") + " touch only the " +
-                        outer.number + ", so " + (extra.length === 1 ? "that square is a mine." : "they are all mines.");
+            const why = intro.concat([
+              "The ", chip("two", outer.number),
+              " needs " + plural(extraMines, "more mine", "more mines") + " than the ", chip("one", inner.number),
+              ", and exactly " + plural(extra.length, "covered tile", "covered tiles") +
+              (extra.length === 1 ? " touches" : " touch") + " only the ", chip("two", outer.number),
+              ", so " + (extra.length === 1 ? "that tile is a mine." : "they are all mines.")
+            ]);
             extra.forEach(function (square) {
-              moves.push({ kind: "mine", square: square, sources: sources, why: why });
+              moves.push({ kind: "mine", square: square, sources: sources, found: found, why: why });
             });
           }
         }
@@ -405,9 +423,24 @@ function findMoves() {
 const hintCard = document.getElementById("hint-card");
 const hintText = document.getElementById("hint-text");
 
+// Put words and chips into the hint card. "parts" is a text, or a list of texts and chips.
+function setHintText(parts) {
+  hintText.replaceChildren();
+  [].concat(parts).forEach(function (part) {
+    if (typeof part === "string") {
+      hintText.append(part);
+      return;
+    }
+    const span = document.createElement("span");
+    span.className = "chip chip-" + part.chip;           // the colors are in style.css
+    span.textContent = part.text;
+    hintText.append(span);
+  });
+}
+
 // Show a message on the hint card
 function showHintCard(text) {
-  hintText.textContent = text;
+  setHintText(text);
   hintCard.hidden = false;
   keepHintCardOnScreen();                                 // a longer message can make the card grow past the edge
 }
@@ -450,6 +483,7 @@ function resetHintCardPosition() {
 
 hintTitle.addEventListener("pointerdown", function (event) {
   if (event.button !== 0) return;                         // left mouse button, a finger or a pen
+  if (event.target.closest("button")) return;             // the X button closes the card, it does not drag it
   const box = hintCard.getBoundingClientRect();
   hintDragOffset = { x: event.clientX - box.left, y: event.clientY - box.top };
   hintTitle.setPointerCapture(event.pointerId);           // keep getting moves even if the pointer leaves the title bar
@@ -473,45 +507,124 @@ window.addEventListener("resize", keepHintCardOnScreen);
 // Hide the hint card and remove the highlights from the board
 function clearHint() {
   hintCard.hidden = true;
-  board.querySelectorAll(".hint-safe, .hint-mine, .hint-source").forEach(function (cell) {
-    cell.classList.remove("hint-safe", "hint-mine", "hint-source");
+  board.querySelectorAll(".hint-safe, .hint-mine, .hint-found, .hint-source-1, .hint-source-2, .hint-guess").forEach(function (cell) {
+    cell.classList.remove("hint-safe", "hint-mine", "hint-found", "hint-source-1", "hint-source-2", "hint-guess");
+    cell.style.background = "";                           // the guess colors are set on the square itself
   });
 }
 
-// Show one certain move: highlight the square, and explain why the move is certain.
+// When nothing is certain, the hint colors EVERY covered tile that is not a proven mine, from
+// yellow (less likely to be a mine) to red-orange (more likely). There are two kinds of tile.
+//
+// 1. Tiles that touch a number. The quick chance from each number is:
+//        mines left to find next to the number / covered tiles next to it
+//    A tile next to several numbers gets the HIGHEST of their chances.
+//
+// 2. Tiles that touch no number ("far away"). They all get the same chance:
+//        mines left for the far away tiles / the number of far away tiles
+//    The mines left for them are the mines not found yet, minus the mines we expect on the tiles of
+//    kind 1 (all their chances added up).
+//
+// (The AI's guess in PART 7 counts arrangements, which is more exact but harder to explain.)
+function basicChances() {
+  const grid = readBoard();
+  const proven = findProvenMines(grid);
+  const numbers = describeAllNumbers(grid, proven.known);
+  const touching = new Map();                             // tile -> chance, from 0 to 1
+
+  numbers.forEach(function (numberRow) {
+    numberRow.forEach(function (info) {
+      if (info === null || info.unknown.length === 0) return;
+      const chance = info.remaining / info.unknown.length;
+      info.unknown.forEach(function (square) {
+        if (!touching.has(square) || chance > touching.get(square)) touching.set(square, chance);
+      });
+    });
+  });
+
+  // The far away tiles: covered, not a proven mine, and not next to any number
+  const farAway = [];
+  grid.forEach(function (gridRow) {
+    gridRow.forEach(function (square) {
+      if (square.covered && !proven.known.has(square) && !touching.has(square)) farAway.push(square);
+    });
+  });
+
+  let expectedOnEdge = 0;                                 // the mines we expect among the tiles that touch numbers
+  touching.forEach(function (chance) { expectedOnEdge += chance; });
+  const minesLeft = Math.max(0, totalMines - proven.known.size - expectedOnEdge);
+  const farChance = farAway.length === 0 ? 0 : Math.min(1, minesLeft / farAway.length);
+
+  return { touching: touching, farAway: farAway, farChance: farChance };
+}
+
+// Color the tiles. The hue goes from 60 (yellow) at a 0% chance to 16 (red-orange) at 100%.
+function colorGuessSquares() {
+  const chances = basicChances();
+
+  function color(square, chance) {
+    const hue = 60 - 44 * Math.min(Math.max(chance, 0), 1);
+    square.cell.classList.add("hint-guess");
+    square.cell.style.background = "hsl(" + hue + ", 100%, 50%)";
+  }
+
+  chances.touching.forEach(function (chance, square) { color(square, chance); });
+  chances.farAway.forEach(function (square) { color(square, chances.farChance); });
+}
+
+// The words for the hint card when nothing is certain
+function guessHintText() {
+  if (board.querySelector(".hint-guess") === null) {
+    return "I can't find a tile that is certain. You will have to guess.";
+  }
+  return ["I can't find a tile that is certain. You will have to guess. The colored tiles show how likely each one is to be a mine, from ",
+          chip("low", "yellow"), " (less likely) to ", chip("high", "red-orange"), " (more likely)."];
+}
+
+// Show one certain move: color the squares, and explain why the move is certain.
+// Blue and orange outlines mark the numbers the move is based on, red squares are mines that are
+// already found, and the square to play is green (reveal) or red with a black outline (flag).
 function showHint() {
   if (hintButton.hidden || gameOver || solverRunning) return;   // solverRunning is in autoplay.js
   clearHint();
 
   // Before the first click there are no numbers to reason about
   if (!minesPlaced) {
-    showHintCard("Click any square to start. Your first click is always safe.");
+    showHintCard("Click any tile to start. Your first click is always safe.");
     return;
   }
 
   const moves = findMoves();
   if (moves.length === 0) {
-    showHintCard("I can't find a square that is certain. You will have to guess.");
+    colorGuessSquares();
+    showHintCard(guessHintText());
     return;
   }
 
   const move = moves[0];                                  // one move: the first one on the list
   assistedGame = true;                                    // this game had help, so it is not saved to the leaderboard
 
-  move.sources.forEach(function (square) {
-    square.cell.classList.add("hint-source");             // blue outline on the numbers we used
+  move.sources.forEach(function (square, index) {
+    square.cell.classList.add(index === 0 ? "hint-source-1" : "hint-source-2");
+  });
+  (move.found || []).forEach(function (square) {
+    square.cell.classList.add("hint-found");              // mines that are already found
   });
 
   if (move.kind === "safe") {
     move.square.cell.classList.add("hint-safe");
-    let text = "Reveal the green square at " + position(move.square) + ". " + move.why;
+    const text = ["Reveal the ", chip("safe", "green tile"), ". "].concat(move.why);
     if (move.square.flagged) {
-      text += " You put a flag there, so right-click it to take the flag off first.";
+      text.push(" You put a flag there, so right-click it to take the flag off first.");
     }
     showHintCard(text);
   } else {
     move.square.cell.classList.add("hint-mine");
-    showHintCard("Flag the red square at " + position(move.square) + ". " + move.why);
+    // Found mines are red too, so the one to flag is told apart by its black outline
+    const target = move.found.length > 0
+      ? chip("target", "red tile with the black outline")
+      : chip("mine", "red tile");
+    showHintCard(["Flag the ", target, ". "].concat(move.why));
   }
 }
 

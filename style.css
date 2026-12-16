@@ -159,12 +159,21 @@ body {
   box-shadow: inset 1px 1px 0 #808080;
 }
 
-/* The message shown when the game is won or lost */
+/* The message shown when the game is won or lost, and the AI's messages. There are two lines
+   (two .status divs), each one line high, so the board does not jump when a message appears.
+   width: 0 with min-width: 100% makes a line as wide as the window but never wider, so a long
+   message cannot stretch the window above a small board. */
 .status {
-  min-height: 36px;   /* room for two lines, so the board does not jump when a message appears */
-  margin-bottom: 8px;
+  width: 0;
+  min-width: 100%;
+  min-height: 19px;
   text-align: center;
   font: bold 14px/18px "Courier New", monospace;
+}
+
+/* The space under the second line */
+.status + .status {
+  margin-bottom: 8px;
 }
 
 /* The grid, with a sunken 3D edge.
@@ -223,12 +232,23 @@ body {
   line-height: 1;
 }
 
-/* The Hint button highlights: a green square is safe, a red square is a mine,
-   and a blue outline marks the number (or numbers) that the hint is based on. */
+/* The Hint button colors the squares:
+   green = safe, to reveal.  red = a mine (the one with the black outline is the one to flag).
+   A blue outline marks the number the hint is based on. When there is a second number, it gets
+   an orange outline. */
 .cell.hint-safe { background: #80ff80; }
-.cell.hint-mine { background: #ff8080; }
-.cell.hint-source {
+.cell.hint-found { background: #ff8080; }
+.cell.hint-mine {
+  background: #ff8080;
+  outline: 3px solid #000000;
+  outline-offset: -3px;
+}
+.cell.hint-source-1 {
   outline: 3px solid #0000ff;
+  outline-offset: -3px;
+}
+.cell.hint-source-2 {
+  outline: 3px solid #ff8000;
   outline-offset: -3px;
 }
 
@@ -256,6 +276,9 @@ dialog::backdrop {
 }
 
 .dialog-title {
+  display: flex;                                          /* the title on the left, the X on the right */
+  align-items: center;
+  justify-content: space-between;
   padding: 4px 8px;
   background: #000080;
   color: #ffffff;
@@ -319,14 +342,29 @@ dialog::backdrop {
   user-select: none;
 }
 
-.hint-card p {
+/* The X in the title bar: a small raised gray button, like the classic Windows one */
+.title-close {
+  width: 20px;
+  height: 18px;
   margin: 0;
-  padding: 10px 14px 6px;
+  padding: 0;
+  border: none;
+  background: #c0c0c0;
+  box-shadow:
+    inset 1px 1px 0 #ffffff,
+    inset -1px -1px 0 #808080;
+  color: #000000;
+  font: bold 12px/1 Arial, sans-serif;
+  cursor: pointer;
 }
 
-.hint-card-footer {
-  padding: 4px 14px 10px;
-  text-align: center;
+.title-close:active {
+  box-shadow: inset 1px 1px 0 #808080;
+}
+
+.hint-card p {
+  margin: 0;
+  padding: 10px 14px 12px;
 }
 
 /* The Custom Board panel: a label, a number box and the allowed range on each row */
@@ -475,4 +513,29 @@ dialog::backdrop {
 .help-panel {
   height: 55vh;
   overflow-y: auto;
+  padding-bottom: 12px;                                   /* there is no footer under the text any more */
 }
+
+#leaderboard-dialog .dialog-body {
+  padding-bottom: 8px;
+}
+
+/* The colored words in the hint card. They look like the squares they describe. */
+.chip {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 1.4em;
+  margin: 0 1px;
+  padding: 0 4px;
+  text-align: center;
+  font-weight: bold;
+  background: #c0c0c0;
+  border: 2px solid #808080;
+}
+.chip-one { border-color: #0000ff; }
+.chip-two { border-color: #ff8000; }
+.chip-mine { background: #ff8080; border-color: #ff8080; }
+.chip-safe { background: #80ff80; border-color: #80ff80; }
+.chip-target { background: #ff8080; border-color: #000000; }
+.chip-low { background: hsl(60, 100%, 50%); border-color: hsl(60, 100%, 50%); }
+.chip-high { background: hsl(16, 100%, 50%); border-color: hsl(16, 100%, 50%); }

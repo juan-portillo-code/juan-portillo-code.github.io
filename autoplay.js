@@ -28,6 +28,15 @@ let aiSettings = { delay: 150, games: 1, player: "cnn" };
 let solverRunning = false;
 let solverRunId = 0;
 
+// The message shown while the AI plays one game of a run of several games. It has two lines, like
+// ["AI: game 2 of 10", "(W: 1, L: 0)"]. It is null when only one game is played. The game clears
+// the message on every click, so showRunStatus() puts it back after each square the AI plays.
+let aiRunStatus = null;
+
+function showRunStatus() {
+  if (aiRunStatus !== null && !gameOver) setStatus(aiRunStatus[0], aiRunStatus[1]);   // the win or loss message is left alone
+}
+
 // How many games the current run has finished, and how many it will play.
 // Only used for the "stopped" message.
 let aiGamesDone = 0;
@@ -114,15 +123,18 @@ async function playGame(runId, gameNumber, tally) {
   let queue = [];                                         // certain moves we have found but not played yet
   let steps = 0;
 
+  aiRunStatus = aiGamesTotal > 1
+    ? ["AI: game " + gameNumber + " of " + aiGamesTotal, "(W: " + tally.won + ", L: " + tally.lost + ")"]
+    : null;
+
   // On a fresh board there are no numbers yet, so the first click is the middle square.
   // The game makes the first click safe.
   if (!minesPlaced) {
     getCell(Math.floor(rows / 2), Math.floor(cols / 2)).click();
-    if (aiGamesTotal > 1) {
-      statusText.textContent = "AI: game " + gameNumber + " of " + aiGamesTotal +
-        " (won " + tally.won + ", lost " + tally.lost + ")";
-    }
+    showRunStatus();
     if (!gameOver && !(await waitBetweenSteps(aiSettings.delay, runId))) return "cancelled";
+  } else {
+    showRunStatus();                                      // a game that was already started by hand
   }
 
   while (!gameOver) {
@@ -158,6 +170,7 @@ async function playGame(runId, gameNumber, tally) {
     }
 
     playMove(move);
+    showRunStatus();                                      // the click above cleared the message, so show it again
 
     if (gameOver) break;                                  // no need to wait after the last square
     if (!(await waitBetweenSteps(aiSettings.delay, runId))) return "cancelled";
@@ -165,8 +178,7 @@ async function playGame(runId, gameNumber, tally) {
 
   // On a single game, say when a loss came from a guess
   if (gameResult === "lost" && guesses > 0 && aiGamesTotal === 1) {
-    // statusText.textContent = "You lost! The AI had to guess (" + guesses + ").";
-    statusText.textContent = "You lost! The AI had to guess.";
+    setStatus("You lost!", "AI had to guess (" + guesses + ").");
   }
 
   return gameResult;
@@ -175,7 +187,7 @@ async function playGame(runId, gameNumber, tally) {
 // Play the number of games set in AI Settings, then show the results if there was more than one.
 async function runSolver() {
   if (aiSettings.player !== "rules" && typeof CNN_LAYERS === "undefined") {
-    statusText.textContent = "AI: cnn_weights.js is missing.";
+    setStatus("AI: cnn_weights.js", "is missing.");
     return;
   }
 
@@ -200,7 +212,7 @@ async function runSolver() {
       if (result === "won") tally.won++;
       else if (result === "lost") tally.lost++;
       else {
-        statusText.textContent = "AI: nothing left to click.";
+        setStatus("AI: nothing left", "to click.");
         break;                                            // "stuck": stop the whole run
       }
       aiGamesDone = game;
@@ -215,7 +227,10 @@ async function runSolver() {
   } finally {
     // Whether we finished, got stuck or crashed, go back to "not playing".
     // (If we were cancelled, someone else already did this, and a newer run may be going.)
-    if (runId === solverRunId) setSolverRunning(false);
+    if (runId === solverRunId) {
+      setSolverRunning(false);
+      aiRunStatus = null;
+    }
   }
 }
 
@@ -224,9 +239,11 @@ aiButton.addEventListener("click", function () {
   if (solverRunning) {
     cancelSolver();
     if (!gameOver) {
-      statusText.textContent = aiGamesTotal > 1
-        ? "AI stopped after " + aiGamesDone + " of " + aiGamesTotal + " games."
-        : "AI stopped.";
+      if (aiGamesTotal > 1) {
+        setStatus("AI stopped after", aiGamesDone + " of " + aiGamesTotal + " games.");
+      } else {
+        setStatus("AI stopped.");
+      }
     }
   } else {
     runSolver();
@@ -251,8 +268,8 @@ function showResults(tally) {
     ["Player",          aiPlayer.options[aiPlayer.selectedIndex].text],
     ["Grid size",       rows + " x " + cols],
     ["Total mines",     totalMines],
-    ["Games won",       tally.won],
     ["Games lost",      tally.lost],
+    ["Games won",       tally.won],
     ["Games played",    played],
     ["Win percentage",  winPercent.toFixed(1) + "%"]
   ];

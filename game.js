@@ -26,7 +26,16 @@ let cols = 0;
 let totalMines = 0;
 
 const board = document.getElementById("board");
-const statusText = document.getElementById("status");
+const statusText = document.getElementById("status");      // the first line of the message
+const statusText2 = document.getElementById("status2");    // the second line
+
+// Show a message. A long message is split over two lines: setStatus("You lost!", "The AI had to guess (3).").
+// Each line should be at most 24 characters, which is what fits above the smallest board.
+// setStatus("") clears both lines.
+function setStatus(firstLine, secondLine) {
+  statusText.textContent = firstLine;
+  statusText2.textContent = secondLine || "";
+}
 const mineCounter = document.getElementById("mine-counter");
 const timerDisplay = document.getElementById("timer");
 const menuButton = document.getElementById("menu-button");
@@ -108,7 +117,7 @@ function createGrid() {
   assistedGame = false;
   gameResult = "";
   flagsPlaced = 0;
-  statusText.textContent = "";
+  setStatus("");
   updateMineCounter();
   stopTimer();                                // stop any timer left over from the last game
   seconds = 0;
@@ -393,7 +402,7 @@ board.addEventListener("click", function (event) {
 
   if (!cell.classList.contains("cell")) return;        // ignore clicks between squares
 
-  statusText.textContent = "";                         // clear any message left by the solver
+  setStatus("");                                       // clear any message left by the solver
 
   const row = Number(cell.dataset.row);
   const col = Number(cell.dataset.col);
@@ -421,14 +430,14 @@ board.addEventListener("click", function (event) {
   if (boardState[row][col]) {
     gameOver = true;                                   // a mine was clicked
     gameResult = "lost";
-    statusText.textContent = "You lost!";
+    setStatus("You lost!");
     cell.classList.add("exploded");                    // the mine that was clicked turns red
     markWrongFlags();                                  // mark flags that were not on mines
     revealAllMines();                                  // show all the other mines
   } else if (safeCellsRevealed === rows * cols - totalMines) {
     gameOver = true;                                   // every safe square is revealed
     gameResult = "won";
-    statusText.textContent = assistedGame ? "You won with help!" : "You won!";
+    setStatus(assistedGame ? "You won with help!" : "You won!");
     // Custom boards, and games that a hint or the AI helped with, are not saved to the leaderboard
     if (LEVELS[currentLevel] && !assistedGame) {
       addScore(currentLevel, seconds);                 // save the winning time to the leaderboard
@@ -608,6 +617,13 @@ customForm.addEventListener("submit", function (event) {
 // Close: leave the panel without changing the current game
 document.getElementById("custom-close").addEventListener("click", function () {
   customDialog.close();
+});
+
+// The X in the title bar of a panel closes that panel
+document.querySelectorAll("dialog .title-close").forEach(function (button) {
+  button.addEventListener("click", function () {
+    button.closest("dialog").close();
+  });
 });
 
 // Show one tab of the help panel and hide the other
