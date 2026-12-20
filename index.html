@@ -19,6 +19,7 @@
           <button class="menu-item" data-level="intermediate">Intermediate</button>
           <button class="menu-item" data-level="expert">Expert</button>
           <button class="menu-item" data-level="custom">Custom...</button>
+          <button class="menu-item" data-level="minetrial">Minetrial</button>
           <div class="menu-divider"></div>
           <button class="menu-item" id="ai-settings-item">AI Settings</button>
           <button class="menu-item" id="leaderboard-item">Leaderboard</button>
@@ -56,26 +57,45 @@
 
     <!-- JavaScript fills this in with the buttons -->
     <div class="board" id="board"></div>
+
+    <!-- Minetrial only. Below the grid: the energy counter on the left, the power buttons in the middle.
+         The four power buttons are explained in game.js. -->
+    <div class="footer" id="footer" hidden>
+      <div class="energy">
+        <span class="energy-label">Energy:</span>
+        <div class="mine-counter energy-counter" id="energy-counter">0</div>
+      </div>
+      <div class="powers">
+        <button class="classic-button power-button" id="power-3x3" aria-pressed="false" disabled
+                title="3x3: reveal the 3x3 area around a tile with 8 energy. Each mine detonated adds 2 seconds.">3x3</button>
+        <button class="classic-button power-button" id="power-row" aria-pressed="false" disabled
+                title="Row: reveal the whole row of a tile with 20 energy. Each mine detonated adds 2 seconds.">Row</button>
+        <button class="classic-button power-button" id="power-col" aria-pressed="false" disabled
+                title="Col: reveal the whole column of a tile with 15 energy. Each mine detonated adds 2 seconds.">Col</button>
+      </div>
+    </div>
   </div>
 
   <!-- The help panel, opened by the ? button -->
   <dialog id="help-dialog">
     <div class="dialog-title"><span>Help</span><button type="button" class="title-close" aria-label="Close" title="Close">&#10005;</button></div>
 
-    <!-- The two tabs. Each button's data-panel is the id of the panel it shows (see game.js) -->
+    <!-- The three tabs. Each button's data-panel is the id of the panel it shows (see game.js) -->
     <div class="tabs">
       <button type="button" class="tab" data-panel="help-play" aria-pressed="true">How to Play</button>
       <button type="button" class="tab" data-panel="help-ai" aria-pressed="false">AI</button>
+      <button type="button" class="tab" data-panel="help-about" aria-pressed="false">About</button>
     </div>
 
     <div class="dialog-body help-panel" id="help-play">
       <p><strong>Goal:</strong> Reveal every square that does not hide a mine.</p>
       <ul>
         <li><strong>Left-click</strong> a square to reveal it. If it is a mine, you lose. Your first click is always safe.</li>
-        <li><strong>Numbers</strong> show how many of the 8 surrounding squares contain mines.</li>
+        <li><strong>Numbers</strong> show how many of the 8 surrounding squares contain mines. <strong>Left-click a number</strong> (chording) to reveal all the covered squares around it at once. It only works when the number of flags around it (in Minetrial, flags are replaced by detonated mines) equals the number. Flagged squares are not revealed, and if a wrong flag leaves a mine among the others, you lose.</li>
         <li><strong>Blank squares</strong> have no mines nearby, so the squares around them open automatically.</li>
         <li><strong>Right-click</strong> a square to place or remove a flag where you think a mine is. The counter shows the mines left to find.</li>
         <li><strong>Hint</strong> shows one move that is certain and explains it. <strong>AI</strong> plays the game for you, one square at a time, and it can lose. Press it again to stop. <strong>AI Settings</strong> in the menu chooses the player, the speed and the number of games (see the AI tab). A game that had a hint or the AI is not saved to the leaderboard.</li>
+        <li><strong>Minetrial</strong> (in the menu) is a 16&times;30 board with 120 mines. The timer counts down from 60 seconds after your first click, and you lose if it reaches 0. There are no flags: <strong>right-click</strong> a square to detonate it. A mine gives +3 energy and +2 seconds. A square with no mine turns red and costs 10 energy and 10 seconds. Energy also powers the 3x3, Row and Col buttons. Hint and AI are off, and times are not saved.</li>
         <li>The timer starts on your first click. Press <strong>New Game</strong> to restart, or pick a difficulty from the menu.</li>
       </ul>
     </div>
@@ -95,6 +115,18 @@
       <h3>What is a convolutional neural network?</h3>
       <p>A convolutional neural network (CNN) is a program that learns patterns in grids, such as pictures or game boards. It slides a small window across the grid and uses the same learned numbers at every spot, so it can play boards of different sizes. Stacking layers of windows lets it take in a wider area.</p>
       <p>This one learned from 300,000 positions from simulated games. It judges each square using the 11&times;11 area around it, plus how crowded with mines the board is.</p>
+    </div>
+
+    <!-- A short history of Minesweeper -->
+    <div class="dialog-body help-panel" id="help-about" hidden>
+      <h3>Before Windows</h3>
+      <p>Games where number clues point to hidden mines are older than the version most people know. Two early examples are Mined-Out (1983, by Ian Andrew, for the ZX Spectrum) and Mines (1987, by Tom Anderson, for the Unix system SunOS). Which game inspired Minesweeper is still debated: Ian Andrew says Microsoft copied his game, while Curt Johnson, who wrote Windows Minesweeper, said it was borrowed from another game but not from Mined-Out.</p>
+
+      <h3>Windows Minesweeper</h3>
+      <p>The version everyone remembers was written by two Microsoft employees, Curt Johnson and Robert Donner. It first appeared in 1990 in the Microsoft Entertainment Pack, and in 1992 it became part of Windows itself, starting with Windows 3.1. It shipped with Windows for about twenty years. The Expert level in this game uses its biggest board: 16 rows by 30 columns with 99 mines.</p>
+
+      <h3>Later years</h3>
+      <p>The version in Windows Vista offered flowers instead of mines. Windows 8 (2012) no longer included the game. Microsoft replaced it with a free-to-play version in the Microsoft Store, which shows ads. Today Minesweeper lives on in countless versions on the web and on phones, like this one.</p>
     </div>
 
   </dialog>

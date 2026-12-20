@@ -187,6 +187,69 @@ body {
   border-color: #808080 #ffffff #ffffff #808080;
 }
 
+/* The row under the grid: the energy counter on the left, the power buttons in the middle.
+   The powers' auto side margins center them in the space left of the energy counter. */
+.footer {
+  display: flex;
+  align-items: center;
+  margin-top: 8px;
+}
+
+/* The row is only shown in Minetrial (game.js sets "hidden"). Without this line the
+   display: flex above would override the hidden attribute. */
+.footer[hidden] {
+  display: none;
+}
+
+.energy {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.energy-label {
+  font: bold 14px "Courier New", monospace;
+}
+
+.energy-counter {
+  font-size: 16px;
+}
+
+.powers {
+  display: flex;
+  gap: 4px;
+  margin: 0 auto;
+}
+
+.power-button {
+  padding: 4px 6px;
+  font-size: 12px;
+}
+
+/* A power button looks pressed while its effect is on */
+.power-button[aria-pressed="true"] {
+  background: #a0a0a0;
+  box-shadow: inset 1px 1px 0 #808080;
+}
+
+/* Minetrial: a right-click on a square with no mine reveals it as a blank red square */
+.cell.misfire {
+  background: #ff0000;
+}
+
+/* A revealed square can be clicked too: a number is chorded, and 3x3, Row and Col can be used on
+   it. A disabled button gets no click from the browser, so revealed squares let the mouse fall
+   through to the board, and game.js works out the square from the mouse position (see cellFromEvent). */
+.cell:disabled {
+  pointer-events: none;
+}
+
+/* While 3x3 is on, the covered squares of the 3x3 area around the cursor turn red.
+   game.js adds the area-hover class (a hover rule alone can't style the neighbors). */
+.cell.area-hover:not(:disabled) {
+  background: #ff0000;
+}
+
 /* Each square: gray with a raised bevel (white top-left, dark gray bottom-right) */
 .cell {
   width: 32px;
