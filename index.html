@@ -67,11 +67,11 @@
       </div>
       <div class="powers">
         <button class="classic-button power-button" id="power-3x3" aria-pressed="false" disabled
-                title="3x3: reveal the 3x3 area around a tile with 8 energy. Each mine detonated adds 2 seconds.">3x3</button>
-        <button class="classic-button power-button" id="power-row" aria-pressed="false" disabled
-                title="Row: reveal the whole row of a tile with 20 energy. Each mine detonated adds 2 seconds.">Row</button>
+                title="3x3: reveal the 3x3 area around a tile with 8 energy. Each mine detonated adds 2 seconds.">3x3(8)</button>
         <button class="classic-button power-button" id="power-col" aria-pressed="false" disabled
-                title="Col: reveal the whole column of a tile with 15 energy. Each mine detonated adds 2 seconds.">Col</button>
+                title="Col: reveal the whole column of a tile with 15 energy. Each mine detonated adds 2 seconds.">Col(15)</button>
+        <button class="classic-button power-button" id="power-row" aria-pressed="false" disabled
+                title="Row: reveal the whole row of a tile with 20 energy. Each mine detonated adds 2 seconds.">Row(20)</button>
       </div>
     </div>
   </div>
@@ -95,8 +95,8 @@
         <li><strong>Blank squares</strong> have no mines nearby, so the squares around them open automatically.</li>
         <li><strong>Right-click</strong> a square to place or remove a flag where you think a mine is. The counter shows the mines left to find.</li>
         <li><strong>Hint</strong> shows one move that is certain and explains it. <strong>AI</strong> plays the game for you, one square at a time, and it can lose. Press it again to stop. <strong>AI Settings</strong> in the menu chooses the player, the speed and the number of games (see the AI tab). A game that had a hint or the AI is not saved to the leaderboard.</li>
-        <li><strong>Minetrial</strong> (in the menu) is a 16&times;30 board with 120 mines. The timer counts down from 60 seconds after your first click, and you lose if it reaches 0. There are no flags: <strong>right-click</strong> a square to detonate it. A mine gives +3 energy and +2 seconds. A square with no mine turns red and costs 10 energy and 10 seconds. Energy also powers the 3x3, Row and Col buttons. Hint and AI are off, and times are not saved.</li>
         <li>The timer starts on your first click. Press <strong>New Game</strong> to restart, or pick a difficulty from the menu.</li>
+        <li><strong>Minetrial</strong> (in the menu) is a 16&times;30 board with 100 mines. The timer counts down from 60 seconds after your first click, and you lose if it reaches 0. There are no flags: <strong>right-click</strong> a square to detonate it. Detonating a mine gives +3 energy and +3 seconds. A square with no mine turns red and costs 10 energy and 20 seconds. Energy also powers the 3x3, Row and Col buttons. Hint and AI are off, and times are not saved.</li>
       </ul>
     </div>
 
@@ -120,7 +120,7 @@
     <!-- A short history of Minesweeper -->
     <div class="dialog-body help-panel" id="help-about" hidden>
       <h3>Before Windows</h3>
-      <p>Games where number clues point to hidden mines are older than the version most people know. Two early examples are Mined-Out (1983, by Ian Andrew, for the ZX Spectrum) and Mines (1987, by Tom Anderson, for the Unix system SunOS). Which game inspired Minesweeper is still debated: Ian Andrew says Microsoft copied his game, while Curt Johnson, who wrote Windows Minesweeper, said it was borrowed from another game but not from Mined-Out.</p>
+      <p>Games where number clues point to hidden mines are older than the version most people know. Two early examples are Mined-Out (1983, by Ian Andrew, for the ZX Spectrum) and Mines (1987, by Tom Anderson, for the Unix system SunOS).</p>
 
       <h3>Windows Minesweeper</h3>
       <p>The version everyone remembers was written by two Microsoft employees, Curt Johnson and Robert Donner. It first appeared in 1990 in the Microsoft Entertainment Pack, and in 1992 it became part of Windows itself, starting with Windows 3.1. It shipped with Windows for about twenty years. The Expert level in this game uses its biggest board: 16 rows by 30 columns with 99 mines.</p>

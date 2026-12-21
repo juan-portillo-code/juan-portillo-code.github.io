@@ -151,7 +151,7 @@ body {
   box-shadow:
     inset 2px 2px 0 #ffffff,
     inset -2px -2px 0 #808080;
-  font: bold 14px "Courier New", monospace;
+  font: bold 16px "Courier New", monospace;
   cursor: pointer;
 }
 
@@ -168,7 +168,7 @@ body {
   min-width: 100%;
   min-height: 19px;
   text-align: center;
-  font: bold 14px/18px "Courier New", monospace;
+  font: bold 16px/18px "Courier New", monospace;
 }
 
 /* The space under the second line */
@@ -208,22 +208,22 @@ body {
 }
 
 .energy-label {
-  font: bold 14px "Courier New", monospace;
+  font: bold 16px "Courier New", monospace;
 }
 
 .energy-counter {
-  font-size: 16px;
+  font-size: 20px;
 }
 
 .powers {
   display: flex;
-  gap: 4px;
-  margin: 0 auto;
+  gap: 10px;
+  margin: 0 237px 0;
 }
 
 .power-button {
-  padding: 4px 6px;
-  font-size: 12px;
+  padding: 6px 6px;
+  font-size: 16px;
 }
 
 /* A power button looks pressed while its effect is on */

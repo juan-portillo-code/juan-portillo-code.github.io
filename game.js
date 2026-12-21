@@ -12,7 +12,7 @@ let customSettings = { rows: 10, cols: 10, mines: 15 };
 
 // Minetrial: a race against the clock. Like Custom, it is kept out of LEVELS,
 // so it does not appear on the leaderboard.
-const MINETRIAL = { rows: 16, cols: 30, mines: 120 };
+const MINETRIAL = { rows: 16, cols: 30, mines: 100 };
 const MINETRIAL_SECONDS = 60;   // the timer starts here and counts down to 0
 
 // The limits for a Custom board
@@ -99,9 +99,9 @@ const areaButton = document.getElementById("power-3x3");
 const rowButton = document.getElementById("power-row");
 const colButton = document.getElementById("power-col");
 const DETONATION_REWARD = 3;   // right-click: energy for each mine detonated
-const DETONATION_SECONDS = 2;  // seconds added to the countdown for each mine detonated
+const DETONATION_SECONDS = 3;  // seconds added to the countdown for each mine detonated
 const MISFIRE_ENERGY = 10;     // right-click on a square with no mine: energy lost
-const MISFIRE_SECONDS = 10;    // right-click on a square with no mine: seconds taken off the countdown
+const MISFIRE_SECONDS = 20;    // right-click on a square with no mine: seconds taken off the countdown
 
 // The powers by name: the button that turns it on, and what a click costs
 const POWERS = {
@@ -172,7 +172,7 @@ function createGrid() {
   gameResult = "";
   flagsPlaced = 0;
   detonatedCount = 0;
-  energyCount = 0;
+  energyCount = 10;
   setStatus("");
   updateEnergy();
   updateMineCounter();

@@ -1,5 +1,5 @@
-Minesweeper Summary:
-This project recreates the classic Minesweeper game for anyone to enjoy. It includes an AI player that plays the game with settings to test and compare AI performance. The CNN + Solver automated player successfuly completed 1500 games of Minesweeper to a loss or win end state.
+[Minesweeper](https://juan-portillo-code.github.io/) Summary:
+This project recreates the classic Minesweeper game for anyone to enjoy. It includes an AI player that plays the game with settings to test and compare AI performance. The CNN + Solver automated player successfully completed 1500 games of Minesweeper to a loss or win end state.
 
 Who it’s for:
 The game was built with both new players and experienced players in mind. There is a hint button to help new players learn the game. Experienced can expect classic features like chording and custom boards.
